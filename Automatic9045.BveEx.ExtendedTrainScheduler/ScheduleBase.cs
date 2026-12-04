@@ -14,6 +14,8 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler
 
         public T DefaultValue { get; set; } = default;
 
+        public int Count => Nodes.Count;
+
         protected ScheduleBase(IReadOnlyList<Node<T>> nodes)
         {
             Nodes = nodes;

@@ -24,6 +24,7 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler.Tracks
 
                     return new Node<string>(location, trackKey);
                 })
+                .OrderBy(node => node.Location)
                 .ToList();
 
             return new TrackSchedule(nodes);
