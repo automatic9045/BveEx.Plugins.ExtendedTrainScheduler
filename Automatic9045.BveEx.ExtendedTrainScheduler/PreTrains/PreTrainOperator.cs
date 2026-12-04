@@ -15,7 +15,20 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler.PreTrains
     {
         private readonly PreTrainSchedule Schedule;
 
-        public IReadOnlyDictionary<string, Train> Trains { private get; set; } = null;
+        private readonly Dictionary<string, Train> TrainCache = new Dictionary<string, Train>();
+
+        private IReadOnlyDictionary<string, Train> _Trains = null;
+        public IReadOnlyDictionary<string, Train> Trains
+        {
+            private get => _Trains;
+            set
+            {
+                _Trains = value;
+                TrainCache.Clear();
+            }
+        }
+
+        public bool HasSchedule => 0 < Schedule.Count;
         public SectionManager SectionManager { private get; set; } = null;
 
         private PreTrainOperator(PreTrainSchedule schedule)
@@ -42,7 +55,13 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler.PreTrains
             PreTrain item = Schedule.GetValue(source.Location);
             if (item is null) return source;
 
-            double location = Trains[item.TrainKey].Location + item.Offset;
+            if (!TrainCache.TryGetValue(item.TrainKey, out Train train))
+            {
+                train = Trains[item.TrainKey];
+                TrainCache.Add(item.TrainKey, train);
+            }
+
+            double location = train.Location + item.Offset;
             return PreTrainLocation.FromLocation(location, SectionManager);
         }
     }

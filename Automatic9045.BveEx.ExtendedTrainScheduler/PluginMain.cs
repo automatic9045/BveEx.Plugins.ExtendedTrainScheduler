@@ -79,11 +79,12 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler
             DrawCarsPatch = HarmonyPatch.Patch(nameof(ExtendedTrainScheduler), drawCarsMethod.Source, PatchType.Prefix);
             DrawCarsPatch.Invoked += (sender, e) =>
             {
-                Train instance = Train.FromSource(e.Instance);
-                Direct3DProvider direct3DProvider = Direct3DProvider.FromSource(e.Args[0]);
+                // SetTrack ステートメントが無ければ何もしない (ラッパー生成も行わない)
+                if (TrackOperator is null || !TrackOperator.HasSchedules) return PatchInvokationResult.DoNothing(e);
+
                 Matrix view = (Matrix)e.Args[1];
 
-                bool overrode = TrackOperator.DrawCars(instance, view);
+                bool overrode = TrackOperator.DrawCars(e.Instance, view);
                 return overrode ? new PatchInvokationResult(SkipModes.SkipOriginal) : PatchInvokationResult.DoNothing(e);
             };
 
@@ -102,9 +103,15 @@ namespace Automatic9045.BveEx.ExtendedTrainScheduler
 
         private void OnScenarioCreated(ScenarioCreatedEventArgs e)
         {
+            TrackOperator?.ClearCache();
+
+            // PreTrain ステートメントが無ければ先行列車のパッチ自体を当てない
+            if (PreTrainOperator is null || !PreTrainOperator.HasSchedule) return;
+
             PreTrainOperator.SectionManager = e.Scenario.SectionManager;
             PreTrainOperator.Trains = e.Scenario.Trains;
 
+            PreTrainPatch?.Dispose();
             PreTrainPatch = Extensions.GetExtension<IPreTrainPatchFactory>().Patch(nameof(ExtendedTrainScheduler), e.Scenario.SectionManager, PreTrainOperator);
         }
 
